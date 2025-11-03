@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator Sederhana</title>
+    <!-- Memuat Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8; /* Warna latar belakang lembut */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .calculator {
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            border-radius: 1.5rem;
+            max-width: 400px;
+            width: 90%;
+            background-color: #ffffff;
+            border: 1px solid #e2e8f0;
+        }
+        .screen-container {
+            background-color: #1e293b; /* Biru tua */
+            border-top-left-radius: 1.5rem;
+            border-top-right-radius: 1.5rem;
+            padding: 1.5rem;
+        }
+        .history {
+            color: #94a3b8; /* Teks abu-abu muda */
+            min-height: 1.5rem;
+            font-size: 0.875rem; /* text-sm */
+            text-align: right;
+            margin-bottom: 0.5rem;
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+        .display {
+            color: #f8fafc; /* Teks putih */
+            font-size: 2.5rem; /* text-4xl */
+            font-weight: 700; /* font-bold */
+            text-align: right;
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+        .keypad {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.75rem; /* 3 */
+            padding: 1.5rem;
+        }
+        .btn {
+            padding: 1.25rem 1rem;
+            border-radius: 1rem; /* rounded-xl */
+            font-size: 1.25rem; /* text-xl */
+            font-weight: 600; /* font-semibold */
+            transition: all 0.1s ease-in-out;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .btn:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);
+        }
+        /* Style untuk Tombol Angka dan Titik */
+        .btn-number, .btn-decimal {
+            background-color: #f1f5f9; /* Abu-abu terang */
+            color: #1e293b; /* Biru tua */
+        }
+        /* Style untuk Tombol Operasi (+, -, *, /) */
+        .btn-operator {
+            background-color: #3b82f6; /* Biru cerah */
+            color: white;
+        }
+        /* Style untuk Tombol Aksi (AC, DEL) */
+        .btn-action {
+            background-color: #ef4444; /* Merah */
+            color: white;
+        }
+        .btn-action.clear {
+            background-color: #f97316; /* Oranye untuk AC */
+        }
+        /* Style untuk Tombol Sama Dengan */
+        .btn-equal {
+            background-color: #10b981; /* Hijau */
+            color: white;
+            grid-column: span 2;
+        }
+        .btn:active {
+            transform: translateY(0);
+            box-shadow: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="calculator">
+        <!-- Area Layar -->
+        <div class="screen-container">
+            <div id="history" class="history"></div>
+            <div id="display" class="display">0</div>
+        </div>
+
+        <!-- Area Tombol -->
+        <div class="keypad">
+            <!-- Baris 1 -->
+            <button class="btn btn-action clear" onclick="clearDisplay()">AC</button>
+            <button class="btn btn-action" onclick="deleteLast()">DEL</button>
+            <button class="btn btn-operator" onclick="appendOperator('%')">%</button>
+            <button class="btn btn-operator" onclick="appendOperator('/')">/</button>
+
+            <!-- Baris 2 -->
+            <button class="btn btn-number" onclick="appendNumber('7')">7</button>
+            <button class="btn btn-number" onclick="appendNumber('8')">8</button>
+            <button class="btn btn-number" onclick="appendNumber('9')">9</button>
+            <button class="btn btn-operator" onclick="appendOperator('*')">×</button>
+
+            <!-- Baris 3 -->
+            <button class="btn btn-number" onclick="appendNumber('4')">4</button>
+            <button class="btn btn-number" onclick="appendNumber('5')">5</button>
+            <button class="btn btn-number" onclick="appendNumber('6')">6</button>
+            <button class="btn btn-operator" onclick="appendOperator('-')">-</button>
+
+            <!-- Baris 4 -->
+            <button class="btn btn-number" onclick="appendNumber('1')">1</button>
+            <button class="btn btn-number" onclick="appendNumber('2')">2</button>
+            <button class="btn btn-number" onclick="appendNumber('3')">3</button>
+            <button class="btn btn-operator" onclick="appendOperator('+')">+</button>
+
+            <!-- Baris 5 -->
+            <button class="btn btn-number" onclick="appendNumber('0')">0</button>
+            <button class="btn btn-decimal" onclick="appendDecimal('.')">.</button>
+            <button class="btn btn-equal" onclick="calculateResult()">=</button>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const displayElement = document.getElementById('display');
+        const historyElement = document.getElementById('history');
+
+        // State Kalkulator
+        let currentInput = '0';
+        let history = '';
+        let resultCalculated = false;
+
+        // Fungsi untuk memperbarui tampilan
+        function updateDisplay() {
+            displayElement.textContent = currentInput;
+            historyElement.textContent = history;
+        }
+
+        // Fungsi untuk menambahkan angka
+        function appendNumber(number) {
+            if (resultCalculated) {
+                // Jika hasil baru saja dihitung, mulai input baru
+                currentInput = number;
+                history = '';
+                resultCalculated = false;
+            } else if (currentInput === '0' || currentInput === 'Error') {
+                // Ganti '0' awal atau 'Error' dengan angka baru
+                currentInput = number;
+            } else {
+                // Tambahkan angka ke input saat ini
+                currentInput += number;
+            }
+            updateDisplay();
+        }
+
+        // Fungsi untuk menambahkan titik desimal
+        function appendDecimal(dot) {
+            if (resultCalculated) {
+                // Jika hasil baru saja dihitung, mulai input baru dengan "0."
+                currentInput = '0' + dot;
+                history = '';
+                resultCalculated = false;
+            } else if (!currentInput.includes(dot)) {
+                // Tambahkan titik hanya jika belum ada
+                currentInput += dot;
+            }
+            updateDisplay();
+        }
+
+        // Fungsi untuk menambahkan operator
+        function appendOperator(operator) {
+            if (currentInput === 'Error') return;
+
+            // Jika hasil baru saja dihitung, gunakan hasil tersebut sebagai input pertama
+            if (resultCalculated) {
+                history = currentInput;
+                currentInput = '';
+                resultCalculated = false;
+            }
+
+            // Dapatkan karakter terakhir di history
+            const lastChar = history.slice(-1);
+            
+            // Cek apakah karakter terakhir adalah operator
+            const isLastCharOperator = ['+', '-', '*', '/', '%'].includes(lastChar);
+
+            // Jika input saat ini tidak kosong, tambahkan ke history
+            if (currentInput !== '') {
+                history += currentInput;
+            }
+            currentInput = ''; // Kosongkan input saat ini untuk angka berikutnya
+
+            // Jika karakter terakhir di history adalah operator, ganti dengan operator baru
+            if (isLastCharOperator) {
+                history = history.slice(0, -1) + operator;
+            } else {
+                // Tambahkan operator ke history
+                history += operator;
+            }
+
+            updateDisplay();
+        }
+
+        // Fungsi untuk menghapus semua (Clear All)
+        function clearDisplay() {
+            currentInput = '0';
+            history = '';
+            resultCalculated = false;
+            updateDisplay();
+        }
+
+        // Fungsi untuk menghapus karakter terakhir (Delete)
+        function deleteLast() {
+            if (currentInput === 'Error') {
+                currentInput = '0';
+            } else if (currentInput.length > 1) {
+                currentInput = currentInput.slice(0, -1);
+            } else {
+                currentInput = '0';
+            }
+            updateDisplay();
+        }
+
+        // Fungsi untuk menghitung hasil
+        function calculateResult() {
+            if (currentInput === 'Error') return;
+
+            // Tambahkan input terakhir ke history
+            let expression = history + currentInput;
+            
+            // Bersihkan history dan currentInput sebelum evaluasi
+            history = expression.replace(/\*/g, '×').replace(/\//g, '÷');
+            currentInput = '';
+
+            try {
+                // Ganti operator yang ramah-tampilan menjadi operator JavaScript yang valid
+                expression = expression.replace(/×/g, '*').replace(/÷/g, '/');
+
+                // Evaluasi ekspresi. Pastikan tidak ada karakter ilegal (safety check)
+                if (!/^[0-9+\-*/%.()]+$/.test(expression)) {
+                    throw new Error("Invalid expression");
+                }
+
+                // Gunakan fungsi eval() untuk perhitungan
+                // Hati-hati: eval() bisa berbahaya, tapi untuk kalkulator sederhana ini kita gunakan
+                let result = eval(expression);
+
+                // Pembulatan untuk menghindari masalah floating point
+                if (result.toString().includes('.')) {
+                    result = parseFloat(result.toFixed(10));
+                }
+
+                currentInput = result.toString();
+                resultCalculated = true; // Set flag hasil telah dihitung
+            } catch (error) {
+                currentInput = 'Error';
+            }
+
+            updateDisplay();
+        }
+
+        // Inisialisasi tampilan
+        window.onload = updateDisplay;
+
+    </script>
+
+</body>
+</html>
